@@ -1,0 +1,43 @@
+# Opt-in template. Copy to .github/workflows/inspection.yml to enable.
+name: Inspector checks and optional service inspection
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  # Enable only after configuring authorized targets:
+  # schedule:
+  #   - cron: '23 6 * * *'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run check
+      - run: npm run demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixture-reports
+          path: reports/
+  inspect:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Write configured targets
+        env:
+          TARGETS_JSON: ${{ vars.INSPECTOR_TARGETS_JSON }}
+        run: node --input-type=module -e 'import fs from "node:fs"; const s=process.env.TARGETS_JSON; JSON.parse(s); fs.writeFileSync("targets.json", s);'
+      - run: node src/cli.js --config targets.json --out reports
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inspection-reports
+          path: reports/

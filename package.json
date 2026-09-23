@@ -1,0 +1,15 @@
+{
+  "name": "kite-service-inspector",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Evidence-first x402 service evaluation and repeatable inspection for Kite",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "inspect": "node src/cli.js",
+    "demo": "node examples/demo.js",
+    "check": "node --check src/cli.js && node --check src/inspector.js && node --test"
+  }
+}

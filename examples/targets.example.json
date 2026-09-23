@@ -1,0 +1,11 @@
+{
+  "targets": [
+    {
+      "name": "your-kite-service",
+      "url": "https://YOUR-SERVICE.example/v1/read?url=https%3A%2F%2Fexample.com",
+      "network": "eip155:2368",
+      "priceUsd": "0.001",
+      "payTo": "0x1111111111111111111111111111111111111111"
+    }
+  ]
+}
