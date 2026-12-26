@@ -8,6 +8,7 @@ import { startFixture, challenge, recipient } from '../examples/fixture.js';
 import { validateTarget, tokenUnits, decodeChallenge, assessChallenge, inspectTarget, markdownReport, requestEvidence } from '../src/inspector.js';
 
 const target = validateTarget({ name: 'service-test', url: 'https://example.com/v1/read', network: 'eip155:2368', priceUsd: '0.001', payTo: recipient });
+
 test('integer pricing avoids floating point loss', () => {
   assert.equal(tokenUnits('0.001', 18), '1000000000000000');
   assert.equal(tokenUnits('0.000001', 6), '1');
@@ -76,22 +77,29 @@ test('single sample cannot claim price stability; report excludes query secrets 
   assert.doesNotMatch(JSON.stringify(report), /TOP_SECRET|SECRET_BODY/);
   assert.match(markdownReport({ generatedAt: 'test', results: [report] }), /unverified/);
 });
+const runCli = args => new Promise(resolve => {
+  const child = spawn(process.execPath, ['src/cli.js', ...args]);
+  let stdout = ''; let stderr = '';
+  child.stdout.on('data', c => { stdout += c; });
+  child.stderr.on('data', c => { stderr += c; });
+  child.on('close', code => resolve({ code, stdout, stderr }));
+});
 test('CLI produces reports and reliable exit codes', async t => {
   const fixture = await startFixture(); t.after(fixture.close);
   const dir = await mkdtemp(join(tmpdir(), 'kite-inspector-')); t.after(() => rm(dir, { recursive: true, force: true }));
   const config = join(dir, 'targets.json');
-  const run = args => new Promise(resolve => {
-    const child = spawn(process.execPath, ['src/cli.js', ...args]);
-    let output = ''; child.stdout.on('data', c => output += c); child.stderr.on('data', c => output += c);
-    child.on('close', code => resolve({ code, output }));
-  });
-  for (const [path, expected] of [['healthy', 0], ['open', 1]]) {
-    await writeFile(config, JSON.stringify({ targets: [{ ...target, url: `${fixture.base}/${path}` }] }));
-    const r = await run(['--config', config, '--allow-local', '--samples', '2', '--out', dir]);
-    assert.equal(r.code, expected, r.output);
-  }
-  const files = (await readdir(dir)).filter(f => f.startsWith('inspection-') && f.endsWith('.json'));
-  assert.equal(files.length, 2);
-  assert.equal(JSON.parse(await readFile(join(dir, files[0]), 'utf8')).schemaVersion, 1);
-  assert.equal((await run(['--samples', '2'])).code, 2);
+  await writeFile(config, JSON.stringify([{ ...target, name: 'healthy', url: `${fixture.base}/healthy` }]));
+  const out = join(dir, 'report.json');
+  const healthy = await runCli(['inspect', config, '--out', out, '--allow-local', '--samples', '1', '--interval-ms', '0']);
+  assert.equal(healthy.code, 0, healthy.stderr);
+  const written = JSON.parse(await readFile(out, 'utf8'));
+  assert.equal(written.results[0].verdict, 'partial');
+  assert.ok((await readdir(dir)).includes('report.json'));
+  await writeFile(config, JSON.stringify([{ ...target, name: 'open', url: `${fixture.base}/open` }]));
+  const failing = await runCli(['inspect', config, '--out', out, '--allow-local', '--samples', '1', '--interval-ms', '0']);
+  assert.equal(failing.code, 1, failing.stderr);
+  await writeFile(config, JSON.stringify([{ ...target, url: 'http://example.com' }]));
+  const invalid = await runCli(['inspect', config, '--out', out]);
+  assert.equal(invalid.code, 2);
+  assert.match(invalid.stderr, /https/i);
 });
