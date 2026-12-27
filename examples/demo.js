@@ -2,6 +2,16 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { startFixture, recipient } from './fixture.js';
 import { inspectTarget, validateTarget, markdownReport } from '../src/inspector.js';
 
+const REPORT_DIR = 'reports';
+const REPORT_JSON_PATH = `${REPORT_DIR}/demo.json`;
+const REPORT_MD_PATH = `${REPORT_DIR}/demo.md`;
+
+async function writeReports(report) {
+  await mkdir(REPORT_DIR, { recursive: true });
+  await writeFile(REPORT_JSON_PATH, JSON.stringify(report, null, 2) + '\n');
+  await writeFile(REPORT_MD_PATH, '# LOCAL FIXTURE DEMONSTRATION\n\n' + markdownReport(report));
+}
+
 const fixture = await startFixture();
 try {
   const results = [];
@@ -10,9 +20,7 @@ try {
     results.push(await inspectTarget(target, { intervalMs: 0 }));
   }
   const report = { schemaVersion: 1, generatedAt: new Date().toISOString(), mode: 'LOCAL_FIXTURE_NO_REAL_SERVICE_OR_PAYMENT', results };
-  await mkdir('reports', { recursive: true });
-  await writeFile('reports/demo.json', JSON.stringify(report, null, 2) + '\n');
-  await writeFile('reports/demo.md', '# LOCAL FIXTURE DEMONSTRATION\n\n' + markdownReport(report));
+  await writeReports(report);
   console.log(markdownReport(report));
-  console.log('\nReports saved to reports/demo.json and reports/demo.md. All endpoints are local fixtures.');
+  console.log(`\nReports saved to ${REPORT_JSON_PATH} and ${REPORT_MD_PATH}. All endpoints are local fixtures.`);
 } finally { fixture.close(); }
