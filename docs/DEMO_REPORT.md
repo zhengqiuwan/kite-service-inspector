@@ -1,10 +1,14 @@
 # LOCAL FIXTURE DEMONSTRATION
 
+> This report is generated from local inspection fixtures. It is not a production assessment and must not be used as admission approval.
+
 # Kite Service Inspector report
 
 Generated: 2026-09-23T16:34:04.550Z
 
 **Scope:** unsigned requests and malformed-payment rejection only. A partial verdict is not admission approval.
+
+**Verdicts:** `partial` means the unsigned/malformed-payment checks passed but paid fulfillment and settlement remain unverified. `fail` means at least one payment-gate, challenge-decode, amount, or billing-stability check failed.
 
 | Service | Verdict | Unsigned 402 rate | p95 ms |
 | --- | --- | --- | --- |
