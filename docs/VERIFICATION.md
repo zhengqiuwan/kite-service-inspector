@@ -2,7 +2,9 @@
 
 Executed on 2026-09-23 UTC using Node.js v24.12.0.
 
-- `npm run check`: syntax checks plus the full suite of **16 passing tests**.
+- `npm run check`: syntax checks plus the full suite of **16 passing tests**
+  (covering CLI exit codes, timeout and 64 KiB response-limit handling, and
+  report secret redaction).
 - `npm run demo`: four real loopback HTTP fixture endpoints inspected; healthy
   returned `partial`, overpriced / unguarded / drifting returned `fail`.
 - CLI integration verified timestamped JSON and Markdown output, exit 0 for
